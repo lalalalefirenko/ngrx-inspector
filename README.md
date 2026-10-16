@@ -45,12 +45,40 @@ export const appConfig: ApplicationConfig = {
 
 Once connected, open the **NgRx Inspector** tab in Chrome DevTools to view dispatched actions.
 
+Register `provideNgRxInspector()` once in the root application providers, alongside your existing
+`provideStore(...)` configuration. The bridge runs only in development mode in a browser; it does
+not initialize the store on the server or in production.
+
+The bridge sends an initial snapshot and then each action with the state after its reducer has run.
+Actions and state must support the browser's structured clone algorithm. If a value cannot be sent
+with `window.postMessage`, the bridge logs a warning, skips that message, and continues monitoring.
+
 ## Features
 
 - Inspect dispatched NgRx actions
 - View action payloads
 - Lightweight setup
 - Works alongside existing NgRx applications
+
+## Development
+
+Use Node.js **22.22.3+ in v22**, **24.15.0+ in v24**, or **26+**, and npm.
+
+```bash
+npm ci
+npm run build
+npm run test:ci
+npm run typecheck
+```
+
+The production library is written to `dist/ngrx-inspector`. Use `npm run watch` to rebuild the
+library during development, or `npm test` to run tests in watch mode in an interactive terminal.
+This workspace contains a library and has no application development server.
+
+The toolchain uses the Angular 20 compiler, ng-packagr, TypeScript 5.9, and Vitest with jsdom.
+Production builds use partial-Ivy with Angular 20 to support consuming applications on newer majors.
+`@angular/common`, `@angular/compiler`, and `@angular/platform-browser` are development dependencies
+for Angular compilation and the test environment; the bridge does not require them as direct peers.
 
 ## Author
 

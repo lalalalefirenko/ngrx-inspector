@@ -1,44 +1,46 @@
-import { Injectable, inject, isDevMode } from "@angular/core";
-import { ActionsSubject, Store, Action } from "@ngrx/store";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { withLatestFrom } from "rxjs";
-/*
-* This service is using for sending messages with Ngrx Actions details to window.
-*/
-@Injectable({ providedIn: "root" })
+import { Injectable, inject, isDevMode } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActionsSubject, ScannedActionsSubject, Store } from '@ngrx/store';
+import { startWith, withLatestFrom } from 'rxjs';
+
+/** Sends NgRx actions and their reduced state to the DevTools extension. */
+@Injectable({ providedIn: 'root' })
 export class NgrxInspectorBridge {
-    //region DI
+  private _id = 0;
 
-    private readonly _actions$: ActionsSubject = inject(ActionsSubject);
+  constructor() {
+    if (!isDevMode() || typeof window === 'undefined') return;
 
-    private readonly _store: Store = inject(Store);
+    const actions = inject(ScannedActionsSubject);
+    const store = inject(Store);
 
-    //endregion
-    //region Fields
-
-    private _id: number = 0;
-
-    //endregion
-
-    constructor() {
-        if (!isDevMode()) return;
-
-        this._actions$.pipe(withLatestFrom(this._store), takeUntilDestroyed()).subscribe(([action, state]: [Action, unknown]) => {
-            // postMessage with "*" is intentional — the Chrome DevTools extension
-            // listens on the same page context, so no specific targetOrigin is needed.
-            window.postMessage(
-                {
-                    source: "ngrx-inspector",
-                    payload: {
-                        id: this._id++,
-                        type: action.type,
-                        payload: action,
-                        state,
-                        timestamp: Date.now(),
-                    },
-                },
-                "*",
-            );
-        });
-    }
+    actions
+      .pipe(
+        // Preserve the initial snapshot, then observe actions after reducers run.
+        startWith(inject(ActionsSubject).value),
+        withLatestFrom(store),
+        takeUntilDestroyed(),
+      )
+      .subscribe(([action, state]) => {
+        try {
+          // The Chrome extension listens for messages on the same page.
+          window.postMessage(
+            {
+              source: 'ngrx-inspector',
+              payload: {
+                id: this._id++,
+                type: action.type,
+                payload: action,
+                state,
+                timestamp: Date.now(),
+              },
+            },
+            '*',
+          );
+        } catch (error) {
+          // A diagnostic bridge must not break the app on an uncloneable value.
+          console.warn('[NgRx Inspector] Unable to send an action to DevTools.', error);
+        }
+      });
+  }
 }

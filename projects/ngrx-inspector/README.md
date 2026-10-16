@@ -6,18 +6,18 @@ This lightweight Angular library connects your application to the [**NgRx Inspec
 
 ---
 
-## ✨ Features
+## Features
 
-- 🔎 Inspect all dispatched NgRx actions
-- 🧠 View full store state snapshots
-- ⚡ Real-time action stream monitoring
-- 🪶 Lightweight and zero-config
-- 🌳 Tree-shakable and dev-mode only
-- 🔌 Works with standalone Angular apps
+- Inspect all dispatched NgRx actions
+- View full store state snapshots
+- Real-time action stream monitoring
+- Lightweight and zero-config
+- Tree-shakable and dev-mode only
+- Works with standalone Angular apps
 
 ---
 
-## 📦 Installation
+## Installation
 
 ### Install the companion bridge library:
 
@@ -35,7 +35,14 @@ bootstrapApplication(AppComponent, {
 });
 ```
 
-## 👤 Author
+Register the provider once at the application root, alongside your existing `provideStore(...)`
+configuration. The bridge sends an initial snapshot and subsequent actions with their state after
+reduction. It is inactive during server rendering and in production.
+
+Actions and state must be structured-cloneable for `window.postMessage`. If a value cannot be sent,
+the bridge logs a warning, skips that message, and continues monitoring.
+
+## Author
 
 Lev Alefirenko
 
