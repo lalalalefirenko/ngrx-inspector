@@ -26,6 +26,48 @@ describe('NgRx Inspector bridge', () => {
     vi.unstubAllGlobals();
   });
 
+  function setCapture(detail: unknown) {
+    window.dispatchEvent(new CustomEvent('ngrx-inspector:capture', { detail }));
+  }
+
+  function respondOnStartup(active: boolean) {
+    window.addEventListener('ngrx-inspector:ready', () => setCapture(active), { once: true });
+  }
+
+  it('skips snapshots while paused and resumes without replaying or hiding gaps', () => {
+    respondOnStartup(false);
+    const store = TestBed.inject(Store);
+    for (let i = 0; i < 1000; i++) store.dispatch({ type: 'increment' });
+    expect(vi.mocked(window.postMessage).mock.calls.length).toBe(0);
+
+    setCapture(true);
+    store.dispatch({ type: 'increment' });
+    setCapture(false);
+    setCapture('true');
+    store.dispatch({ type: 'increment' });
+    setCapture(true);
+    store.dispatch({ type: 'increment' });
+
+    expect(vi.mocked(window.postMessage).mock.calls.map(([message]) => message.payload)).toEqual([
+      expect.objectContaining({ id: 1001, state: { count: 1001 } }),
+      expect.objectContaining({ id: 1003, state: { count: 1003 } }),
+    ]);
+  });
+
+  it('sends the initial snapshot immediately if the panel is already listening', () => {
+    respondOnStartup(true);
+    TestBed.inject(Store);
+    expect(window.postMessage).toHaveBeenCalledOnce();
+    expect(vi.mocked(window.postMessage).mock.calls[0][0].payload.id).toBe(0);
+  });
+
+  it('removes its capture listener when the root injector is destroyed', () => {
+    const remove = vi.spyOn(window, 'removeEventListener');
+    TestBed.inject(Store);
+    TestBed.resetTestingModule();
+    expect(remove).toHaveBeenCalledWith('ngrx-inspector:capture', expect.any(Function));
+  });
+
   it('sends the current action and state as the initial snapshot', () => {
     TestBed.inject(Store);
 

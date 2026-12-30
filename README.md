@@ -49,7 +49,15 @@ Register `provideNgRxInspector()` once in the root application providers, alongs
 `provideStore(...)` configuration. The bridge runs only in development mode in a browser; it does
 not initialize the store on the server or in production.
 
-The bridge sends an initial snapshot and then each action with the state after its reducer has run.
+With a capture-aware extension, the bridge announces itself without sending store data.
+It posts actions and their reduced state only while the Inspector panel is subscribed.
+If already subscribed at startup, the panel also receives the initial snapshot.
+Opening or returning to the panel captures the next action. Skipped actions are not buffered
+or replayed, and their IDs remain gaps in the history.
+
+If the extension is absent or does not reply at startup, the bridge keeps the original behavior
+for compatibility and posts the initial snapshot and every subsequent action.
+
 Actions and state must support the browser's structured clone algorithm. If a value cannot be sent
 with `window.postMessage`, the bridge logs a warning, skips that message, and continues monitoring.
 
